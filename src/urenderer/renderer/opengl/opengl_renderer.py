@@ -67,7 +67,6 @@ class OpenGLRenderer(Renderer):
         ## SEU CÓDIGO AQUI ######################################################
         # Habilite o uso de GL_FRAMEBUFFER_SRGB para convertor cores para sRGB
         GL.glEnable(GL.GL_FRAMEBUFFER_SRGB)
-
         #########################################################################
 
         glfw.set_framebuffer_size_callback(
@@ -107,7 +106,7 @@ class OpenGLRenderer(Renderer):
         self._view_matrix = view_matrix
         self._projection_matrix = camera.projection_matrix
         self._name = name
-        self._lights: list[dict[str, Light | np.ndarray]] = []
+        self._lights: list[dict[str, Any]] = []
 
         glfw.set_window_title(self._window, name)
 
@@ -131,13 +130,21 @@ class OpenGLRenderer(Renderer):
             bool: True if the node is valid
         '''
         if isinstance(node, Light):
+            # Extração da posição global
             dummy = np.zeros(4)
             dummy[-1] = 1
-            position = model_transformation@dummy
+            position = model_transformation @ dummy
             position = position[:3].astype(np.float32)
 
-            self._lights.append(
-                {"node": node, "position": position})
+            # Extração da direção (eixo -Z local da matriz de transformação)
+            direction = -(model_transformation[:3, 2]).astype(np.float32)
+
+            self._lights.append({
+                "node": node, 
+                "position": position,
+                "direction": direction
+            })
+            
         return ("material" in node.render_data and
                 "mesh" in node.render_data)
 
@@ -176,17 +183,34 @@ class OpenGLRenderer(Renderer):
         #
         # Utilize o método set_uniform do shader
 
-        for i, light_info in enumerate(self._lights):
-            light = cast(Light, light_info["node"])
-            light_position = cast(np.ndarray, light_info["position"])
+        MAX_LIGHTS = 10
+        for i in range(MAX_LIGHTS):
+            if i < len(self._lights):
+                light_info = self._lights[i]
+                light = cast(Light, light_info["node"])
+                
+                # Garante compatibilidade caso light.type seja Enum
+                light_type = light.type.value if hasattr(light.type, 'value') else light.type
+                
+                color = getattr(light, 'light_color', np.array([1.0, 1.0, 1.0], dtype=np.float32))
+                intensity = float(getattr(light, 'light_intensity', 1.0))
+                ref_dist = float(getattr(light, 'light_reference_distance', 1.0))
 
+                material.shader.set_uniform(f"lights[{i}].type", int(light_type))
+                material.shader.set_uniform(f"lights[{i}].color", color.astype(np.float32))
+                material.shader.set_uniform(f"lights[{i}].intensity", intensity)
+                material.shader.set_uniform(f"lights[{i}].direction", light_info["direction"])
+                material.shader.set_uniform(f"lights[{i}].position", light_info["position"])
+                material.shader.set_uniform(f"lights[{i}].reference_distance", ref_dist)
+            else:
+                material.shader.set_uniform(f"lights[{i}].type", 0)
         #########################################################################
 
         ## SEU CÓDIGO AQUI ######################################################
         # Defina a uniform ambientColor para self.ambient_color
         #
         # Utilize o método set_uniform do shader
-
+        material.shader.set_uniform("ambientColor", self.ambient_color.astype(np.float32))
         #########################################################################
 
         mesh.draw()

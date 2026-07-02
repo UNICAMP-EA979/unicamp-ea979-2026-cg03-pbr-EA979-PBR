@@ -17,10 +17,10 @@ uniform Light lights[MAX_LIGHT];
 
 void main()
 {
-    //Calcule a normal do fragmento
-    vec3 worldNormalNormalized =;
+    // Calcule a normal do fragmento de forma normalizada devido à interpolação
+    vec3 worldNormalNormalized = normalize(worldNormal);
 
-    vec3 color = vec3(0);
+    vec3 color = vec3(0.0);
     for(int i = 0; i < MAX_LIGHT; i++)
     {
         Light light = lights[i];
@@ -29,16 +29,19 @@ void main()
             break;
         }
 
-        //Calcule dados da luz (atenuação, cor, direção)
-        float attenuation = ;
-        vec3 lightColor = ;
-        vec3 lightDirection = ;
+        // Calcule dados da luz (atenuação, cor base, direção)
+        float attenuation = computeLightAttenuation(light, worldPosition);
+        vec3 lightColor = light.color * light.intensity;
+        vec3 lightDirection = computeLightDirection(light, worldPosition);
 
+        // Calcule a contribuição da luz (f_brdf = 1 significa apenas o produto escalar da lei de Lambert)
+        float NdotL = max(dot(worldNormalNormalized, lightDirection), 0.0);
+        vec3 lightContribution = lightColor * attenuation * NdotL;
 
-        //Calcule a contribuição da luz e acumule na color
-        vec3 lightContribution = ;
+        // Acumule na variável de cor
+        color += lightContribution;
     }
 
-    // Atribua a color para a cor do fragmento
-    FragColor = ;
+    // Atribua a color para a cor final do fragmento
+    FragColor = vec4(color, 1.0);
 }

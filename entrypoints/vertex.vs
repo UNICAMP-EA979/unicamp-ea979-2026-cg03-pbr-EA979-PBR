@@ -15,6 +15,8 @@
 //
 // SEU CÓDIGO AQUI //////////////////////////////////////////////////////////////////////////
 
+#version 330 core
+
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec2 vertexUV;
 layout(location = 3) in vec3 normal;
@@ -29,13 +31,21 @@ uniform mat4 projectionMatrix;
 
 void main()
 {
-    worldPosition =;
+    // Converte a posição para o world space (w = 1.0 pois é um ponto)
+    vec4 wPos = modelTransformation * vec4(position, 1.0);
+    worldPosition = wPos.xyz;
 
-    worldNormal =;
+    // O vetor normal é de direção, logo usamos w = 0.0 em coordenadas homogêneas
+    vec4 normalHomogeneous = vec4(normal, 0.0);
 
-    uv =;
+    // Aplica a matriz normal (inversa transposta) e normaliza *antes* da interpolação
+    worldNormal = normalize((transpose(inverse(modelTransformation)) * normalHomogeneous).xyz);
 
-    gl_Position =;
+    // Repassa os UVs
+    uv = vertexUV;
+
+    // Projeta no clip space para a rasterização
+    gl_Position = projectionMatrix * viewTransformation * wPos;
 }
 
 /////////////////////////////////////////////////////////////////////////////////////////////
