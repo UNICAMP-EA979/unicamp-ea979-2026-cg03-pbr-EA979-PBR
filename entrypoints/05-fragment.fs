@@ -45,7 +45,6 @@ void main()
 
     // Calcule a luz ambiente
     vec3 ambientLightContribution = baseColor * ambientColor;
-    color = ambientLightContribution;
 
 
     for(int i = 0; i < MAX_LIGHT; i++)
@@ -75,7 +74,7 @@ void main()
 
         //Calcule a contribuição da luz e acumule na color
         vec3 lightContribution = reflectance * lightColor * lightnormal * attenuation;
-        color += (lightContribution * PI);
+        color += ambientLightContribution * (1.0 - metallic) +  (lightContribution * PI);
     }
 
     FragColor = vec4(color, 1.0);
