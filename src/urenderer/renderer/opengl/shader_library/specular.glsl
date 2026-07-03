@@ -11,7 +11,12 @@ vec3 specularReflectance(vec3 fresnel, vec3 normal, vec3 halfAngle, vec3 viewDir
     float normalhalf = max(dot(halfAngle, normal), 0);
     float normalview = max(dot(viewDirection, normal), 0.001);
 
-    return (fresnel * (alpha + 2)/8 * pow(normalhalf, alpha)  / normalview);
+    vec3 specular = fresnel;
+    specular *= (alpha + 2)/(8*PI);
+    specular *= pow(normalhalf, alpha);
+    specular /= normalview;
+
+    return (specular);
 
 }
 
