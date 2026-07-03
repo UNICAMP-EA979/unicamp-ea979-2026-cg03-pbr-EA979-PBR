@@ -71,7 +71,7 @@ void main()
         vec3 specular = specularReflectance(fresnel, worldNormalNormalized, halfAngle, viewDirection, lightDirection, roughness);
 
         //Calcule a refletância final
-        vec3 reflectance = diffuse+specular;
+        vec3 reflectance = diffuse+(specular/PI);
 
         //Calcule a contribuição da luz e acumule na color
         vec3 lightContribution = reflectance * lightColor * lightnormal * attenuation;
